@@ -20,11 +20,7 @@ Program Studi Teknik Informatika
 
 2026
 
-1.  Pendahuluan
-
-    Penugasan praktikum ini berfokus pada dua modul, yaitu Bab 5 sebagai teori dan Bab 5 Cheatsheet (CS) sebagai acuan praktikum. Modul Bab 5 dijadikan rujukan pemahaman konsep database service sebagai sistem persisten, kelola keamanan kredensial, segmentasi eksposur jaringan, mekanisme inisialisasi skema otomatis pada entrypoint, serta siklus hidup pemulihan data (durability, backup, dan restore). Sementara itu, seluruh tahapan teknis langkah demi langkah mulai dari penyiapan struktur direktori, pemisahan konfigurasi lingkungan dengan izin akses berkas .env (chmod 600) dan filter .gitignore, penulisan compose.yaml berbasis healthcheck pg_isready, injeksi skema awal via init/01-schema.sql, pra-registrasi konfigurasi server pgAdmin, pembuatan skrip penbackup berintegritas checksum SHA-256 (backup.sh), pelaksanaan uji restore-test.sh, pembuktian persistensi named volume (pg-data), hingga observabilitas metrik performa database melalui antarmuka web pgAdmin4 dikerjakan secara penuh mengikuti instruksi cheatsheet (bab-05-cs.md).
-
-2.  Langkah Praktikum Eksploratif
+1.  Langkah Praktikum Eksploratif
 
     Struktur File :
 
@@ -516,64 +512,27 @@ Program Studi Teknik Informatika
 >
 > **Analisis:** Penambahan opsi --volumes bersifat destruktif karena menghapus seluruh kontainer sekaligus memusnahkan volume prom-data dan grafana-data secara permanen. Perintah ini hanya boleh dijalankan setelah seluruh bukti pengujian (*screenshot* dan ekspor data) untuk laporan praktikum selesai diamankan.
 
-3.  **Checklist PASS**
-
-- docker compose config tidak menghasilkan galat.
-
-  <img src="./media/image53.png" style="width:4.16522in;height:1.28858in" />
-
-- PostgreSQL berstatus healthy.
-
-  <img src="./media/image54.png" style="width:5.55616in;height:0.54783in" />
-
-- Tabel students dan data awal tersedia.
-
-  <img src="./media/image55.png" style="width:5.36227in;height:1.55652in" />
-
-- pgAdmin dapat terhubung menggunakan hostname postgres-db.
-
-  <img src="./media/image56.png" style="width:3.84348in;height:1.71191in" />
-
-- Data tetap tersedia setelah docker compose down dan up.
-
-  <img src="./media/image57.png" style="width:5.86956in;height:0.82086in" />
-
-- Backup dump berukuran lebih dari nol.
-
-  <img src="./media/image58.png" style="width:5.86944in;height:0.47783in" />
-
-- Checksum backup valid.
-
-  <img src="./media/image59.png" style="width:5.86944in;height:0.48661in" />
-
-- Restore berhasil pada database labdb_restore_test.<img src="./media/image60.png" style="width:6.26806in;height:0.18889in" /><img src="./media/image61.png" style="width:6.26806in;height:1.57778in" />
-
-- Credential dan dump tidak masuk repository Git.
-
-  <img src="./media/image62.png" style="width:6.26806in;height:1.16597in" />
-
-4.  **Jawaban Evaluasi dan Latihan Mandiri**
+2.  **Jawaban Evaluasi dan Latihan Mandiri**
 
 <!-- -->
 
-1.  **Mengapa init script tidak dijalankan ulang saat volume lama masih ada?**
+1.  **Mengapa Prometheus menggunakan scrape model dan bukan hanya push model?**
 
-    Skrip inisialisasi pada folder /docker-entrypoint-initdb.d dirancang oleh PostgreSQL hanya berjalan satu kali saat direktori data benar-benar masih kosong. Jika volume lama sudah berisi data, PostgreSQL sengaja melewati skrip tersebut untuk mencegah terjadinya penimpaan data, duplikasi data, atau kerusakan skema yang sudah aktif digunakan.
+    Pada scrape model, server Prometheus yang aktif menarik data dari endpoint /metrics milik setiap target (seperti Node Exporter dan cAdvisor) secara terjadwal, bukan menunggu target mengirimkan laporan terus-menerus. Ini dipilih karena jauh lebih bagus untuk mendeteksi target yang bermasalah, jadi begitu sebuah container mati atau jaringan terputus, Prometheus langsung mengetahui kegagalan koneksi tersebut dan otomatis mencatat status up = 0 untuk memicu peringatan. Selain itu, model penarikan data membuat server Prometheus dapat mengatur ritme pengambilan datanya sendiri sehingga tidak gampang overload saat ratusan layanan aktif bersamaan, sementara layanan yang dipantau cukup membuka endpoint metrik melalui DNS internal jaringan Docker tanpa perlu menyimpan konfigurasi alamat server tujuan.
 
-2.  **Apa risiko menaruh password database pada docker-compose.yml?**
+2.  **Apa dampak scrape_interval terlalu kecil terhadap storage dan network?**
 
-    Kata sandi tersimpan dalam format teks biasa yang sangat rentan bocor. Siapa pun yang memiliki akses ke server dapat melihat kata sandi tersebut secara langsung melalui perintah docker inspect, riwayat proses sistem, atau jika berkas konfigurasi tersebut tidak sengaja terunggah ke repositori Git publik.
+    Mengatur scrape_interval terlalu kecil (misalnya diubah dari 15 detik menjadi 1 atau 2 detik) paksa Prometheus menarik data berkali-kali lipat lebih sering dalam satu menit. Dampaknya pada sisi jaringan, lalu lintas permintaan HTTP ke setiap endpoint /metrics menjadi sangat padat dan membebani CPU baik pada server Prometheus maupun pada layanan target yang harus terus melayani permintaan pengambilan data. Sementara pada sisi penyimpanan storage, setiap siklus pengambilan data akan menciptakan sampel time-series baru lengkap dengan cap waktu dan labelnya, sehingga kapasitas disk database Prometheus (TSDB) akan membengkak dan penuh jauh lebih cepat.
 
-3.  **Bagaimana cara membuktikan backup dapat dipulihkan?**
+3.  **Apa dampak scrape_interval terlalu kecil terhadap storage dan network?**
 
-    Dengan melakukanrestore test ke database terpisah (labdb_restore_test), bukan hanya sekadar memastikan berkas dump berhasil dibuat. dibuktikan ketika nilai checksum SHA-256 valid dan jumlah baris data yang dipulihkan cocok persis dengan data aslinya.
+    Metrik bertipe counter seperti node_cpu_seconds_total bekerja persis seperti odometer pada kendaraan bermotor, yaitu angkanya hanya terus bertambah secara akumulatif sejak sistem menyala dan baru kembali ke nol ketika mesin atau container mengalami restart. Jika ditampilkan secara mentah tanpa fungsi rate(), grafik pada dashboard hanya akan terlihat menanjak lurus terus ke atas sehingga tidak menggambarkan seberapa sibuk CPU pada saat tertentu. Dengan menambahkan fungsi rate() dalam rentang waktu tertentu (misalnya 5 menit), Prometheus menghitung kecepatan kenaikan angka per detik sekaligus otomatis menyesuaikan perhitungan apabila terjadi reset angka akibat restart, sehingga grafik benar-benar mencerminkan beban pemakaian CPU yang aktual.
 
-4.  **Apa bedanya logical backup pg_dump dan backup filesystem volume mentah?\
-    Logical Backup (pg_dump):** Menyimpan data dalam bentuk struktur logika atau kueri SQL.\
-    **Filesystem Backup (Volume Mentah):** Menyalin seluruh berkas fisik penyimpanan database apa adanya.
+4.  **Apa dampak scrape_interval terlalu kecil terhadap storage dan network?\**
+    Memory pressure terjadi ketika penggunaan memori sebuah container terus mendesak batas maksimal /melimiT yang ditetapkan oleh sistem sebelum container tersebut terpaksa dimatikan paksa oleh kernel Linux. Awalnya dapat dikenali dari metrik container_memory_working_set_bytes yang terus naik mendekati batas kuota memori, karena angka working set ini menunjukkan memori aktif yang sedang dipakai aplikasi dan tidak bisa begitu saja dibersihkan seperti cache biasa. Kondisi ini biasanya diiringi dengan melonjaknya kegagalan alokasi halaman memori serta melambatnya respons aplikasi karena sistem operasi sibuk berupaya membebaskan sisa ruang memori yang semakin sempit.
 
-5.  **Apa dampak docker compose down -v terhadap database?**
+5.  **Apa dampak scrape_interval terlalu kecil terhadap storage dan network?**
 
-    Opsi -v (volume) akan menghapus kontainer sekaligus named volume persisten (pg-data). Dampaknya, seluruh basis data, tabel, dan data transaksi yang tersimpan di dalamnya akan terhapus permanen dari sistem host.
+    Metrik berfungsi memberi tahu apa gejala yang terjadi beserta waktunya (misalnya penggunaan CPU tiba-tiba melonjak tinggi), sedangkan log menjelaskan alasan mengapa hal itu terjadi melalui catatan kejadian yang rinci. Untuk menghubungkan keduanya saat terjadi insiden, langkah pertama adalah menyamakan time window antara waktu munculnya alert di Prometheus dengan filter rentang waktu pencarian log di Grafana (misalnya menggunakan makro \$\_\_timeFilter(time) pada query PostgreSQL). Setelah rentang waktunya sejajar, pencarian log dipersempit menggunakan identitas yang sama dari label alert tersebut seperti nama container, nama layanan, atau request_id sehingga operator dapat langsung membaca pesan galat spesifik yang memicu lonjakan metrik.
 
     **Notes :** Penggunaan AI disini untuk membantu menganalisis dalam melakukan langkah praktikum di VM Linux, untuk troubleshoot error saat menjalankan langkah praktikum. Dan penyusunan laporan untuk membantu merapikan agar laporan lebih rapi.
