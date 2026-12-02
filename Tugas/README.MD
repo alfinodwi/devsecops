@@ -25,7 +25,7 @@ Klik tautan pada kolom **Folder Tugas** untuk melihat seluruh berkas pendukung d
 
 | Bab | Topik & Deskripsi Singkat Penugasan | Folder Tugas | File Laporan |
 | :---: | :--- | :---: | :---: |
-| **Bab 01** | **Pengenalan DevSecOps & Dasar Container**<br>Konsep dasar kontainerisasi, arsitektur Docker Engine, dan siklus hidup *container*. | [Buka Folder](./Bab-01/) | [Lihat Laporan](./Bab-01/3126640027_Alfino%20Dwi%20R_DevOps_Bab-1.md) |
+| **Bab 01** | **Pengenalan DevSecOps & Dasar Container**<br>Konsep dasar kontainerisasi, arsitektur Docker Engine, dan siklus hidup *container*. | [Buka Folder](./Bab-01/) | [Lihat Laporan](./Bab-01/3126640027_Alfino%20Dwi%20Rahmatullah_Bab-1.md) |
 | **Bab 02** | **Manajemen Image & Dockerfile**<br>Pembuatan *custom image*, instruksi `Dockerfile`, manajemen *layer*, dan optimasi ukuran *image*. | [Buka Folder](./Bab-02/) | [Lihat Laporan](./Bab-02/3126640027_Alfino%20Dwi%20R_DevOps_Bab-2.md) |
 | **Bab 03** | **Manajemen Data Persisten (Volume & Bind Mount)**<br>Penyimpanan data persisten menggunakan *Docker Volume* dan *Bind Mount* antar-siklus hidup *container*. | [Buka Folder](./Bab-03/) | [Lihat Laporan](./Bab-03/3126640027_Alfino%20Dwi%20R_DevOps_Bab-3.md) |
 | **Bab 04** | **Docker Networking & Isolasi Layanan**<br>Konfigurasi jaringan *bridge*, DNS internal antar-*container*, dan segmentasi lalu lintas jaringan. | [Buka Folder](./Bab-04/) | [Lihat Laporan](./Bab-04/3126640027_Alfino%20Dwi%20R_DevOps_Bab-4.md) |
